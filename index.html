@@ -126,6 +126,14 @@
       <div class="chip-group want" id="wantGroup"></div>
     </div>
 
+    <div class="want-block">
+      <div class="cond-title">嫌いな食材（あれば選択）</div>
+      <div class="chip-group dislike" id="dislikeGroup"></div>
+      <div class="dislike-keywords-row">
+        <label for="dislikeKeywords">その他の苦手な食材（カンマ区切りで入力、任意）</label>
+        <input type="text" id="dislikeKeywords" placeholder="例：パクチー, レバー">
+      </div>
+    </div>
 
     <div class="want-block">
       <div class="cond-title">PFC目標（2人分・1日あたり）</div>
@@ -140,6 +148,7 @@
       <button class="utility-btn" id="backupBtn" type="button">JSONバックアップ</button>
       <button class="utility-btn" id="restoreBtn" type="button">JSONから復元</button>
       <button class="utility-btn" id="updateBtn" type="button">最新版へ更新</button>
+      <button class="utility-btn" id="resetDislikesBtn" type="button">苦手登録した料理をリセット</button>
       <input type="file" id="restoreFile" accept="application/json,.json" hidden>
     </div>
     <div class="status-msg" id="statusMsg" role="status" aria-live="polite"></div>

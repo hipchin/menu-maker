@@ -31,6 +31,8 @@
 - `values`: 入力欄の値
 - `conditionsA`, `conditionsB`: 選択した注意事項
 - `wants`: 使いたい食材
+- `dislikes`: 嫌いな食材タグ（チップ選択）
+- `dislikedNames`: 個別に「苦手」登録した料理名（カテゴリ横断、`values.dislikeKeywords`とは別管理）
 - `weekData`: 最新の1週間献立
 - `activeDay`: 表示中の曜日
 - `shoppingData`: 最新の買い物リスト

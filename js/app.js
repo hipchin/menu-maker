@@ -86,6 +86,10 @@ soup: [
 ],
 };
 
+// 各料理オブジェクトに出典カテゴリを付与しておく（個別「嫌い」登録後の再抽選で、
+// どのDBカテゴリから代わりを選べばよいか判定するために使う）
+Object.keys(DB).forEach(cat=>{ DB[cat].forEach(d=>{ d._src = cat; }); });
+
 const COND_AVOID = {
   hypertension:['salt'],
   diabetes:['sugar'],
@@ -121,6 +125,7 @@ function buildChips(groupId, items){
 buildChips('condGroupA', CONDITIONS);
 buildChips('condGroupB', CONDITIONS);
 buildChips('wantGroup', WANT_INGREDIENTS);
+buildChips('dislikeGroup', WANT_INGREDIENTS);
 
 function getChecked(groupId){
   return Array.from(document.getElementById(groupId).querySelectorAll('input:checked')).map(i=>i.value);
@@ -179,6 +184,13 @@ let weekData = null;
 let activeDay = 0;
 let shoppingData = null;
 const shoppingChecked = new Set();
+// 個別に「嫌い」を選んだ料理名（カテゴリ横断で保持し、再生成後も除外し続ける）
+const dislikedDishNames = new Set();
+
+function parseDislikeKeywords(){
+  const raw = document.getElementById('dislikeKeywords')?.value || '';
+  return raw.split(/[,、，\s]+/).map(s=>s.trim()).filter(Boolean);
+}
 
 function shuffle(arr){
   const a = arr.slice();
@@ -193,7 +205,7 @@ function labelsToCondIds(labels){
   return labels.map(l => CONDITIONS.find(c=>c.label===l)?.id).filter(Boolean);
 }
 
-function filterDishes(list, condIds, wants){
+function filterDishes(list, condIds, wants, dislikeTags=[], dislikeKeywords=[]){
   const avoidTags = new Set();
   condIds.forEach(id => (COND_AVOID[id]||[]).forEach(t=>avoidTags.add(t)));
 
@@ -203,6 +215,24 @@ function filterDishes(list, condIds, wants){
     if(kOk.length) ok = kOk;
   }
   if(ok.length === 0) ok = list.slice();
+
+  // 嫌いな食材タグでの除外。全滅する場合は健康条件を優先し、除外は無視する。
+  if(dislikeTags.length){
+    const tagOk = ok.filter(d => !(d.m||[]).some(t=>dislikeTags.includes(t)));
+    if(tagOk.length) ok = tagOk;
+  }
+  // 自由入力の苦手キーワードでの除外（材料名・料理名の部分一致）
+  if(dislikeKeywords.length){
+    const kwOk = ok.filter(d => !dislikeKeywords.some(kw =>
+      d.n.includes(kw) || (d.ing||[]).some(ing=>ing.includes(kw))
+    ));
+    if(kwOk.length) ok = kwOk;
+  }
+  // 個別に「嫌い」登録した料理名での除外
+  if(dislikedDishNames.size){
+    const nameOk = ok.filter(d => !dislikedDishNames.has(d.n));
+    if(nameOk.length) ok = nameOk;
+  }
 
   const score = d => {
     let s = Math.random();
@@ -226,9 +256,9 @@ function pick7(sorted){
   return out;
 }
 
-function pickSides(condIds, wants, usedNames, count){
-  const sorted = filterDishes(DB.side, condIds, wants).filter(d=>!usedNames.has(d.n));
-  const src = sorted.length >= count ? sorted : filterDishes(DB.side, condIds, wants);
+function pickSides(condIds, wants, usedNames, count, dislikeTags=[], dislikeKeywords=[]){
+  const sorted = filterDishes(DB.side, condIds, wants, dislikeTags, dislikeKeywords).filter(d=>!usedNames.has(d.n));
+  const src = sorted.length >= count ? sorted : filterDishes(DB.side, condIds, wants, dislikeTags, dislikeKeywords);
   return src.slice(0, count);
 }
 
@@ -236,11 +266,13 @@ function generatePlan(){
   const {a, b} = updateReadout();
   const condIds = Array.from(new Set([...labelsToCondIds(a.conditions), ...labelsToCondIds(b.conditions)]));
   const wants = getChecked('wantGroup');
+  const dislikeTags = getChecked('dislikeGroup');
+  const dislikeKeywords = parseDislikeKeywords();
 
-  const bMains = pick7(filterDishes(DB.breakfastMain, condIds, wants));
-  const lMains = pick7(filterDishes(DB.lunchMain, condIds, wants));
-  const dMains = pick7(filterDishes(DB.dinnerMain, condIds, wants));
-  const soups = shuffle(filterDishes(DB.soup, condIds, wants));
+  const bMains = pick7(filterDishes(DB.breakfastMain, condIds, wants, dislikeTags, dislikeKeywords));
+  const lMains = pick7(filterDishes(DB.lunchMain, condIds, wants, dislikeTags, dislikeKeywords));
+  const dMains = pick7(filterDishes(DB.dinnerMain, condIds, wants, dislikeTags, dislikeKeywords));
+  const soups = shuffle(filterDishes(DB.soup, condIds, wants, dislikeTags, dislikeKeywords));
 
   const week = [];
   const recentSides = new Set();
@@ -248,11 +280,11 @@ function generatePlan(){
   for(let i=0;i<7;i++){
     if(i % 3 === 0) recentSides.clear();
 
-    const bSide = pickSides(condIds, wants, recentSides, 1);
+    const bSide = pickSides(condIds, wants, recentSides, 1, dislikeTags, dislikeKeywords);
     bSide.forEach(s=>recentSides.add(s.n));
-    const lSide = pickSides(condIds, wants, recentSides, 1);
+    const lSide = pickSides(condIds, wants, recentSides, 1, dislikeTags, dislikeKeywords);
     lSide.forEach(s=>recentSides.add(s.n));
-    const dSides = pickSides(condIds, wants, recentSides, 1);
+    const dSides = pickSides(condIds, wants, recentSides, 1, dislikeTags, dislikeKeywords);
     dSides.forEach(s=>recentSides.add(s.n));
     const soup = soups[i % soups.length];
 
@@ -297,6 +329,56 @@ function generatePlan(){
 
 function mealKcal(m){
   return m.main.k + m.sides.reduce((s,x)=>s+x.k,0);
+}
+
+function recomputeDayPfc(day){
+  let p=0,f=0,c=0;
+  Object.values(day.meals).forEach(m=>{
+    p += m.main.p; f += m.main.f; c += m.main.c;
+    m.sides.forEach(s=>{p+=s.p; f+=s.f; c+=s.c;});
+  });
+  day.pfc = {p:Math.round(p), f:Math.round(f), c:Math.round(c)};
+}
+
+function dishNamesInDay(day, exceptDish){
+  const names = new Set();
+  Object.values(day.meals).forEach(m=>{
+    if(m.main !== exceptDish) names.add(m.main.n);
+    m.sides.forEach(s=>{ if(s !== exceptDish) names.add(s.n); });
+  });
+  return names;
+}
+
+// 「嫌い」が押された料理を除外リストに登録し、同じ枠を別候補に差し替える。
+function dislikeAndReroll(dayIdx, mealKey, slot, sideIdx){
+  if(!weekData) return;
+  const day = weekData.week[dayIdx];
+  const meal = day.meals[mealKey];
+  const target = slot === 'main' ? meal.main : meal.sides[sideIdx];
+  if(!target) return;
+
+  dislikedDishNames.add(target.n);
+
+  const {a, b} = updateReadout();
+  const condIds = Array.from(new Set([...labelsToCondIds(a.conditions), ...labelsToCondIds(b.conditions)]));
+  const wants = getChecked('wantGroup');
+  const dislikeTags = getChecked('dislikeGroup');
+  const dislikeKeywords = parseDislikeKeywords();
+
+  const srcList = DB[target._src] || DB.side;
+  const usedNames = dishNamesInDay(day, target);
+  const candidates = filterDishes(srcList, condIds, wants, dislikeTags, dislikeKeywords)
+    .filter(d => !usedNames.has(d.n));
+  const replacement = candidates[0] || filterDishes(srcList, condIds, wants, dislikeTags, dislikeKeywords)[0];
+  if(!replacement){ setStatus('これ以上の候補がなく、差し替えできませんでした。'); return; }
+
+  if(slot === 'main') meal.main = replacement;
+  else meal.sides[sideIdx] = replacement;
+
+  recomputeDayPfc(day);
+  scheduleSave();
+  renderResults();
+  setStatus(`「${target.n}」を苦手リストに登録し、「${replacement.n}」に差し替えました。`);
 }
 
 function renderShoppingBlock(){
@@ -394,11 +476,19 @@ function renderResults(){
 
   const meals = mealOrder.map(([key,jp])=>{
     const m = day.meals[key];
-    const sides = m.sides.map(s=>`<li>${s.n}</li>`).join('');
+    const sides = m.sides.map((s,idx)=>`
+      <li>
+        <span>${s.n}</span>
+        <button type="button" class="dislike-mini" data-meal="${key}" data-slot="side" data-idx="${idx}" title="この一品は苦手">苦手</button>
+      </li>
+    `).join('');
     return `
       <div class="meal-card">
         <div class="meal-time">${jp}</div>
-        <div class="meal-name">${m.main.n}</div>
+        <div class="meal-main-row">
+          <div class="meal-name">${m.main.n}</div>
+          <button type="button" class="dislike-btn" data-meal="${key}" data-slot="main" title="この料理は苦手">苦手</button>
+        </div>
         ${sides ? `<ul class="meal-sides">${sides}</ul>` : ''}
         <div class="meal-kcal">${mealKcal(m)}<span>kcal</span></div>
       </div>
@@ -443,6 +533,17 @@ function renderResults(){
     tab.addEventListener('click', ()=>{
       activeDay = parseInt(tab.dataset.idx,10);
       renderResults();
+    });
+  });
+
+  inner.querySelectorAll('.dislike-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      dislikeAndReroll(activeDay, btn.dataset.meal, 'main');
+    });
+  });
+  inner.querySelectorAll('.dislike-mini').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      dislikeAndReroll(activeDay, btn.dataset.meal, 'side', parseInt(btn.dataset.idx,10));
     });
   });
 
@@ -522,7 +623,7 @@ function setCheckedValues(groupId, values=[]){
   });
 }
 function collectState(){
-  const fields=['labelA','heightA','weightA','ageA','sexA','activityA','labelB','heightB','weightB','ageB','sexB','activityB','targetP','targetF','targetC'];
+  const fields=['labelA','heightA','weightA','ageA','sexA','activityA','labelB','heightB','weightB','ageB','sexB','activityB','targetP','targetF','targetC','dislikeKeywords'];
   const values={}; fields.forEach(id=>values[id]=document.getElementById(id)?.value ?? '');
   return {
     schemaVersion:1,
@@ -531,6 +632,8 @@ function collectState(){
     conditionsA:checkedValues('condGroupA'),
     conditionsB:checkedValues('condGroupB'),
     wants:checkedValues('wantGroup'),
+    dislikes:checkedValues('dislikeGroup'),
+    dislikedNames:Array.from(dislikedDishNames),
     weekData,
     activeDay,
     shoppingData,
@@ -543,6 +646,8 @@ function applyState(state){
   setCheckedValues('condGroupA',state.conditionsA);
   setCheckedValues('condGroupB',state.conditionsB);
   setCheckedValues('wantGroup',state.wants);
+  setCheckedValues('dislikeGroup',state.dislikes);
+  dislikedDishNames.clear(); (state.dislikedNames||[]).forEach(n=>dislikedDishNames.add(n));
   weekData=state.weekData||null;
   activeDay=Number.isInteger(state.activeDay)?state.activeDay:0;
   shoppingData=state.shoppingData||null;
@@ -582,6 +687,11 @@ document.getElementById('backupBtn').addEventListener('click',async()=>{
   a.click(); URL.revokeObjectURL(a.href); setStatus('JSONバックアップを保存しました。');
 });
 document.getElementById('restoreBtn').addEventListener('click',()=>document.getElementById('restoreFile').click());
+document.getElementById('resetDislikesBtn').addEventListener('click',()=>{
+  dislikedDishNames.clear();
+  scheduleSave();
+  setStatus('個別に登録した「苦手」料理をリセットしました。');
+});
 document.getElementById('restoreFile').addEventListener('change',async e=>{
   const file=e.target.files?.[0]; if(!file)return;
   try{const state=JSON.parse(await file.text());applyState(state);await saveStateNow();setStatus('バックアップを復元しました。');}

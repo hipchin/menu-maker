@@ -1,0 +1,23 @@
+{
+  "name": "ふたりの食卓プランナー",
+  "short_name": "食卓プランナー",
+  "description": "2人分の献立・PFC目標・買い物リストをオフラインで管理",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#E9EFEB",
+  "theme_color": "#3F6659",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

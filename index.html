@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#3F6659">
+<meta name="description" content="2人分のPFC目標と買い物リストを管理できる、オフライン対応の献立プランナー">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="icon" href="./icons/icon-192.png">
+<title>ふたりの食卓プランナー</title>
+<link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+<div id="installHint" class="install-hint">ホーム画面へ追加すると、オフラインでもアプリとして使えます。</div>
+<div class="app">
+
+  <header class="hero">
+    <h1>ふたりの食卓プランナー</h1>
+    <p>身長・体重・持病から、無理のない一週間の献立をつくります。</p>
+  </header>
+
+  <div class="scale-wrap">
+    <svg class="scale-svg" viewBox="0 0 220 140" xmlns="http://www.w3.org/2000/svg">
+      <line x1="110" y1="128" x2="110" y2="40" stroke="#54615D" stroke-width="4"/>
+      <polygon points="88,128 132,128 110,108" fill="#2C4A40"/>
+      <g id="beamGroup" style="transform-origin:110px 40px;">
+        <line x1="40" y1="40" x2="180" y2="40" stroke="#1E2A28" stroke-width="4"/>
+        <line x1="40" y1="40" x2="40" y2="64" stroke="#54615D" stroke-width="2"/>
+        <line x1="180" y1="40" x2="180" y2="64" stroke="#54615D" stroke-width="2"/>
+        <ellipse cx="40" cy="70" rx="26" ry="9" fill="#3F6659"/>
+        <ellipse cx="180" cy="70" rx="26" ry="9" fill="#6B4C7A"/>
+        <circle cx="110" cy="40" r="6" fill="#1E2A28"/>
+      </g>
+      <text x="40" y="97" text-anchor="middle" font-size="11" fill="#54615D" id="scaleLabelA">夫</text>
+      <text x="180" y="97" text-anchor="middle" font-size="11" fill="#54615D" id="scaleLabelB">妻</text>
+    </svg>
+    <div class="scale-readout">
+      <div class="col">
+        <div class="name" id="readoutNameA">夫</div>
+        <div class="num" id="readoutBmiA">--</div>
+        <div>BMI</div>
+        <div class="num" id="readoutTdeeA">--</div>
+        <div>kcal/日</div>
+      </div>
+      <div class="col">
+        <div class="name" id="readoutNameB">妻</div>
+        <div class="num" id="readoutBmiB">--</div>
+        <div>BMI</div>
+        <div class="num" id="readoutTdeeB">--</div>
+        <div>kcal/日</div>
+      </div>
+    </div>
+  </div>
+
+  <section class="card">
+    <h2 class="section-title">おふたりの情報</h2>
+    <div class="people-grid">
+
+      <div class="person-block" id="blockA">
+        <input class="label-input" id="labelA" value="夫" maxlength="6">
+        <div class="field-row">
+          <div class="field"><label>身長 (cm)</label><input type="number" id="heightA" value="172" min="120" max="230"></div>
+          <div class="field"><label>体重 (kg)</label><input type="number" id="weightA" value="70" min="30" max="200"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>年齢</label><input type="number" id="ageA" value="45" min="18" max="100"></div>
+          <div class="field"><label>性別</label>
+            <select id="sexA">
+              <option value="male" selected>男性</option>
+              <option value="female">女性</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>活動量</label>
+          <select id="activityA">
+            <option value="1.2">座り仕事が中心</option>
+            <option value="1.375" selected>立ち仕事や軽い運動がある</option>
+            <option value="1.55">よく体を動かす</option>
+            <option value="1.725">運動習慣がしっかりある</option>
+          </select>
+        </div>
+        <div class="conditions">
+          <div class="cond-title">持病・気をつけたいこと</div>
+          <div class="chip-group" id="condGroupA"></div>
+        </div>
+      </div>
+
+      <div class="person-block" id="blockB">
+        <input class="label-input" id="labelB" value="妻" maxlength="6">
+        <div class="field-row">
+          <div class="field"><label>身長 (cm)</label><input type="number" id="heightB" value="158" min="120" max="230"></div>
+          <div class="field"><label>体重 (kg)</label><input type="number" id="weightB" value="52" min="30" max="200"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>年齢</label><input type="number" id="ageB" value="43" min="18" max="100"></div>
+          <div class="field"><label>性別</label>
+            <select id="sexB">
+              <option value="male">男性</option>
+              <option value="female" selected>女性</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>活動量</label>
+          <select id="activityB">
+            <option value="1.2" selected>座り仕事が中心</option>
+            <option value="1.375">立ち仕事や軽い運動がある</option>
+            <option value="1.55">よく体を動かす</option>
+            <option value="1.725">運動習慣がしっかりある</option>
+          </select>
+        </div>
+        <div class="conditions">
+          <div class="cond-title">持病・気をつけたいこと</div>
+          <div class="chip-group" id="condGroupB"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="want-block">
+      <div class="cond-title">使いたい食材（あれば選択）</div>
+      <div class="chip-group want" id="wantGroup"></div>
+    </div>
+
+
+    <div class="want-block">
+      <div class="cond-title">PFC目標（2人分・1日あたり）</div>
+      <div class="target-grid">
+        <div class="target-field"><label for="targetP">たんぱく質 P（g）</label><input type="number" id="targetP" min="0" step="1" placeholder="未設定"><small id="targetPPer">1人分：未設定</small></div>
+        <div class="target-field"><label for="targetF">脂質 F（g）</label><input type="number" id="targetF" min="0" step="1" placeholder="未設定"><small id="targetFPer">1人分：未設定</small></div>
+        <div class="target-field"><label for="targetC">炭水化物 C（g）</label><input type="number" id="targetC" min="0" step="1" placeholder="未設定"><small id="targetCPer">1人分：未設定</small></div>
+      </div>
+    </div>
+
+    <div class="utility-row">
+      <button class="utility-btn" id="backupBtn" type="button">JSONバックアップ</button>
+      <button class="utility-btn" id="restoreBtn" type="button">JSONから復元</button>
+      <button class="utility-btn" id="updateBtn" type="button">最新版へ更新</button>
+      <input type="file" id="restoreFile" accept="application/json,.json" hidden>
+    </div>
+    <div class="status-msg" id="statusMsg" role="status" aria-live="polite"></div>
+    <div class="storage-note">設定と最新の献立だけを端末内のIndexedDBへ保存します。履歴を無制限に蓄積しないため、データ増加による起動遅延を抑えます。</div>
+    <div class="medical-note">このアプリは献立の参考用です。持病に関する食事制限は、医師・管理栄養士の指示を優先してください。</div>
+
+    <div class="submit-row">
+      <button class="primary-btn" id="submitBtn">献立をつくる</button>
+    </div>
+  </section>
+
+  <section class="card" id="resultSection" style="display:none;">
+    <h2 class="section-title">今週の献立</h2>
+    <div id="resultInner"></div>
+  </section>
+
+</div>
+<script src="./js/app.js" defer></script>
+</body>
+</html>
